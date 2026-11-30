@@ -19,6 +19,7 @@ void switch_to_el2(void);
 /* Returns the current exception level */
 enum el current_el(void)
 {
+    LDR_TRACE_ENTRY();
     /* See: C5.2.1 CurrentEL */
     uint32_t val;
     asm volatile("mrs %x0, CurrentEL" : "=r"(val) :: "cc");
@@ -29,6 +30,7 @@ enum el current_el(void)
 
 int ensure_correct_el(int logical_cpu)
 {
+    LDR_TRACE_ENTRY();
     enum el el = current_el();
 
     LDR_PRINT("INFO", logical_cpu, "CurrentEL=");

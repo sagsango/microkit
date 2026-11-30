@@ -91,8 +91,27 @@ void microkit_dbg_put8(seL4_Uint8 x);
  */
 void microkit_dbg_put32(seL4_Uint32 x);
 
+#if defined(CONFIG_PRINTING)
+#define MK_STRINGIFY_IMPL(n) #n
+#define MK_STRINGIFY(n) MK_STRINGIFY_IMPL(n)
+#define MK_TRACE_ENTRY() do { \
+    static unsigned int entries_logged; \
+    if (entries_logged < 3) { \
+        ++entries_logged; \
+        microkit_dbg_puts("MICROKIT|TRACE: "); \
+        microkit_dbg_puts(__func__); \
+        microkit_dbg_puts(" [" __FILE__ ":" MK_STRINGIFY(__LINE__) "] pd="); \
+        microkit_dbg_puts(microkit_name); \
+        microkit_dbg_puts("\n"); \
+    } \
+} while (0)
+#else
+#define MK_TRACE_ENTRY() ((void)0)
+#endif
+
 static inline void microkit_internal_crash(seL4_Error err)
 {
+    MK_TRACE_ENTRY();
     /*
      * Currently crash be dereferencing NULL page
      *
@@ -106,6 +125,7 @@ static inline void microkit_internal_crash(seL4_Error err)
 
 static inline void microkit_notify(microkit_channel ch)
 {
+    MK_TRACE_ENTRY();
     if (ch > MICROKIT_MAX_CHANNEL_ID || (microkit_notifications & (1ULL << ch)) == 0) {
         microkit_dbg_puts(microkit_name);
         microkit_dbg_puts(" microkit_notify: invalid channel given '");
@@ -118,6 +138,7 @@ static inline void microkit_notify(microkit_channel ch)
 
 static inline void microkit_irq_ack(microkit_channel ch)
 {
+    MK_TRACE_ENTRY();
     if (ch > MICROKIT_MAX_CHANNEL_ID || (microkit_irqs & (1ULL << ch)) == 0) {
         microkit_dbg_puts(microkit_name);
         microkit_dbg_puts(" microkit_irq_ack: invalid channel given '");
@@ -130,6 +151,7 @@ static inline void microkit_irq_ack(microkit_channel ch)
 
 static inline void microkit_pd_restart(microkit_child pd, seL4_Word entry_point)
 {
+    MK_TRACE_ENTRY();
     seL4_Error err;
     seL4_UserContext ctxt = {0};
 #if defined(CONFIG_ARCH_X86_64)
@@ -155,6 +177,7 @@ static inline void microkit_pd_restart(microkit_child pd, seL4_Word entry_point)
 
 static inline void microkit_pd_stop(microkit_child pd)
 {
+    MK_TRACE_ENTRY();
     seL4_Error err;
     err = seL4_TCB_Suspend(BASE_TCB_CAP + pd);
     if (err != seL4_NoError) {
@@ -167,6 +190,7 @@ static inline void microkit_pd_stop(microkit_child pd)
 
 static inline void microkit_pd_resume(microkit_child pd)
 {
+    MK_TRACE_ENTRY();
     seL4_Error err;
     err = seL4_TCB_Resume(BASE_TCB_CAP + pd);
     if (err != seL4_NoError) {
@@ -179,6 +203,7 @@ static inline void microkit_pd_resume(microkit_child pd)
 
 static inline microkit_msginfo microkit_ppcall(microkit_channel ch, microkit_msginfo msginfo)
 {
+    MK_TRACE_ENTRY();
     if (ch > MICROKIT_MAX_CHANNEL_ID || (microkit_pps & (1ULL << ch)) == 0) {
         microkit_dbg_puts(microkit_name);
         microkit_dbg_puts(" microkit_ppcall: invalid channel given '");
@@ -191,26 +216,31 @@ static inline microkit_msginfo microkit_ppcall(microkit_channel ch, microkit_msg
 
 static inline microkit_msginfo microkit_msginfo_new(seL4_Word label, seL4_Uint16 count)
 {
+    MK_TRACE_ENTRY();
     return seL4_MessageInfo_new(label, 0, 0, count);
 }
 
 static inline seL4_Word microkit_msginfo_get_label(microkit_msginfo msginfo)
 {
+    MK_TRACE_ENTRY();
     return seL4_MessageInfo_get_label(msginfo);
 }
 
 static inline seL4_Word microkit_msginfo_get_count(microkit_msginfo msginfo)
 {
+    MK_TRACE_ENTRY();
     return seL4_MessageInfo_get_length(msginfo);
 }
 
 static inline void microkit_mr_set(seL4_Uint8 mr, seL4_Word value)
 {
+    MK_TRACE_ENTRY();
     seL4_SetMR(mr, value);
 }
 
 static inline seL4_Word microkit_mr_get(seL4_Uint8 mr)
 {
+    MK_TRACE_ENTRY();
     return seL4_GetMR(mr);
 }
 
@@ -218,6 +248,7 @@ static inline seL4_Word microkit_mr_get(seL4_Uint8 mr)
 #if defined(CONFIG_ARM_HYPERVISOR_SUPPORT)
 static inline void microkit_vcpu_restart(microkit_child vcpu, seL4_Word entry_point)
 {
+    MK_TRACE_ENTRY();
     seL4_Error err;
     seL4_UserContext ctxt = {0};
     ctxt.pc = entry_point;
@@ -238,6 +269,7 @@ static inline void microkit_vcpu_restart(microkit_child vcpu, seL4_Word entry_po
 
 static inline void microkit_vcpu_stop(microkit_child vcpu)
 {
+    MK_TRACE_ENTRY();
     seL4_Error err;
     err = seL4_TCB_Suspend(BASE_VM_TCB_CAP + vcpu);
     if (err != seL4_NoError) {
@@ -249,6 +281,7 @@ static inline void microkit_vcpu_stop(microkit_child vcpu)
 static inline void microkit_vcpu_arm_inject_irq(microkit_child vcpu, seL4_Uint16 irq, seL4_Uint8 priority,
                                                 seL4_Uint8 group, seL4_Uint8 index)
 {
+    MK_TRACE_ENTRY();
     seL4_Error err;
     err = seL4_ARM_VCPU_InjectIRQ(BASE_VCPU_CAP + vcpu, irq, priority, group, index);
     if (err != seL4_NoError) {
@@ -259,6 +292,7 @@ static inline void microkit_vcpu_arm_inject_irq(microkit_child vcpu, seL4_Uint16
 
 static inline void microkit_vcpu_arm_ack_vppi(microkit_child vcpu, seL4_Word irq)
 {
+    MK_TRACE_ENTRY();
     seL4_Error err;
     err = seL4_ARM_VCPU_AckVPPI(BASE_VCPU_CAP + vcpu, irq);
     if (err != seL4_NoError) {
@@ -269,6 +303,7 @@ static inline void microkit_vcpu_arm_ack_vppi(microkit_child vcpu, seL4_Word irq
 
 static inline seL4_Word microkit_vcpu_arm_read_reg(microkit_child vcpu, seL4_Word reg)
 {
+    MK_TRACE_ENTRY();
     seL4_ARM_VCPU_ReadRegs_t ret;
     ret = seL4_ARM_VCPU_ReadRegs(BASE_VCPU_CAP + vcpu, reg);
     if (ret.error != seL4_NoError) {
@@ -281,6 +316,7 @@ static inline seL4_Word microkit_vcpu_arm_read_reg(microkit_child vcpu, seL4_Wor
 
 static inline void microkit_vcpu_arm_write_reg(microkit_child vcpu, seL4_Word reg, seL4_Word value)
 {
+    MK_TRACE_ENTRY();
     seL4_Error err;
     err = seL4_ARM_VCPU_WriteRegs(BASE_VCPU_CAP + vcpu, reg, value);
     if (err != seL4_NoError) {
@@ -293,6 +329,7 @@ static inline void microkit_vcpu_arm_write_reg(microkit_child vcpu, seL4_Word re
 #if defined(CONFIG_ALLOW_SMC_CALLS)
 static inline void microkit_arm_smc_call(seL4_ARM_SMCContext *args, seL4_ARM_SMCContext *response)
 {
+    MK_TRACE_ENTRY();
     seL4_Error err;
     err = seL4_ARM_SMC_Call(ARM_SMC_CAP, args, response);
     if (err != seL4_NoError) {
@@ -305,6 +342,7 @@ static inline void microkit_arm_smc_call(seL4_ARM_SMCContext *args, seL4_ARM_SMC
 #if defined(CONFIG_ARCH_X86_64)
 static inline void microkit_x86_ioport_write_8(microkit_ioport ioport_id, seL4_Word port_addr, seL4_Word data)
 {
+    MK_TRACE_ENTRY();
     if (ioport_id > MICROKIT_MAX_IOPORT_ID || (microkit_ioports & (1ULL << ioport_id)) == 0) {
         microkit_dbg_puts(microkit_name);
         microkit_dbg_puts(" microkit_x86_ioport_write_8: invalid I/O Port ID given '");
@@ -323,6 +361,7 @@ static inline void microkit_x86_ioport_write_8(microkit_ioport ioport_id, seL4_W
 
 static inline void microkit_x86_ioport_write_16(microkit_ioport ioport_id, seL4_Word port_addr, seL4_Word data)
 {
+    MK_TRACE_ENTRY();
     if (ioport_id > MICROKIT_MAX_IOPORT_ID || (microkit_ioports & (1ULL << ioport_id)) == 0) {
         microkit_dbg_puts(microkit_name);
         microkit_dbg_puts(" microkit_x86_ioport_write_16: invalid I/O Port ID given '");
@@ -341,6 +380,7 @@ static inline void microkit_x86_ioport_write_16(microkit_ioport ioport_id, seL4_
 
 static inline void microkit_x86_ioport_write_32(microkit_ioport ioport_id, seL4_Word port_addr, seL4_Word data)
 {
+    MK_TRACE_ENTRY();
     if (ioport_id > MICROKIT_MAX_IOPORT_ID || (microkit_ioports & (1ULL << ioport_id)) == 0) {
         microkit_dbg_puts(microkit_name);
         microkit_dbg_puts(" microkit_x86_ioport_write_32: invalid I/O Port ID given '");
@@ -359,6 +399,7 @@ static inline void microkit_x86_ioport_write_32(microkit_ioport ioport_id, seL4_
 
 static inline seL4_Uint8 microkit_x86_ioport_read_8(microkit_ioport ioport_id, seL4_Word port_addr)
 {
+    MK_TRACE_ENTRY();
     if (ioport_id > MICROKIT_MAX_IOPORT_ID || (microkit_ioports & (1ULL << ioport_id)) == 0) {
         microkit_dbg_puts(microkit_name);
         microkit_dbg_puts(" microkit_x86_ioport_read_8: invalid I/O Port ID given '");
@@ -379,6 +420,7 @@ static inline seL4_Uint8 microkit_x86_ioport_read_8(microkit_ioport ioport_id, s
 
 static inline seL4_Uint16 microkit_x86_ioport_read_16(microkit_ioport ioport_id, seL4_Word port_addr)
 {
+    MK_TRACE_ENTRY();
     if (ioport_id > MICROKIT_MAX_IOPORT_ID || (microkit_ioports & (1ULL << ioport_id)) == 0) {
         microkit_dbg_puts(microkit_name);
         microkit_dbg_puts(" microkit_x86_ioport_read_16: invalid I/O Port ID given '");
@@ -399,6 +441,7 @@ static inline seL4_Uint16 microkit_x86_ioport_read_16(microkit_ioport ioport_id,
 
 static inline seL4_Uint32 microkit_x86_ioport_read_32(microkit_ioport ioport_id, seL4_Word port_addr)
 {
+    MK_TRACE_ENTRY();
     if (ioport_id > MICROKIT_MAX_IOPORT_ID || (microkit_ioports & (1ULL << ioport_id)) == 0) {
         microkit_dbg_puts(microkit_name);
         microkit_dbg_puts(" microkit_x86_ioport_read_32: invalid I/O Port ID given '");
@@ -432,6 +475,7 @@ static inline seL4_Uint32 microkit_x86_ioport_read_32(microkit_ioport ioport_id,
 
 static inline seL4_Word microkit_vcpu_x86_read_vmcs(microkit_child vcpu, seL4_Word field)
 {
+    MK_TRACE_ENTRY();
     /* This function assumes that a PD would only have access to 1 VCPU object.
      * For these fields:
      * - Guest RIP,
@@ -469,6 +513,7 @@ static inline seL4_Word microkit_vcpu_x86_read_vmcs(microkit_child vcpu, seL4_Wo
 
 static inline void microkit_vcpu_x86_write_vmcs(microkit_child vcpu, seL4_Word field, seL4_Word value)
 {
+    MK_TRACE_ENTRY();
     /* Assumes that a PD would only have access to 1 VCPU object.
      * These fields will be written to local variables rather than the actual VMCS:
      * - RIP,
@@ -501,6 +546,7 @@ static inline void microkit_vcpu_x86_write_vmcs(microkit_child vcpu, seL4_Word f
 
 static inline seL4_Word microkit_vcpu_x86_read_msr(microkit_child vcpu, seL4_Word field)
 {
+    MK_TRACE_ENTRY();
     seL4_X86_VCPU_ReadMSR_t ret;
     ret = seL4_X86_VCPU_ReadMSR(BASE_VCPU_CAP + vcpu, field);
     if (ret.error != seL4_NoError) {
@@ -513,6 +559,7 @@ static inline seL4_Word microkit_vcpu_x86_read_msr(microkit_child vcpu, seL4_Wor
 
 static inline void microkit_vcpu_x86_write_msr(microkit_child vcpu, seL4_Word field, seL4_Word value)
 {
+    MK_TRACE_ENTRY();
     seL4_X86_VCPU_WriteMSR_t ret;
     ret = seL4_X86_VCPU_WriteMSR(BASE_VCPU_CAP + vcpu, field, value);
     if (ret.error != seL4_NoError) {
@@ -524,6 +571,7 @@ static inline void microkit_vcpu_x86_write_msr(microkit_child vcpu, seL4_Word fi
 static inline void microkit_vcpu_x86_enable_ioport(microkit_child vcpu, microkit_ioport ioport_id, seL4_Word port_addr,
                                                    seL4_Word length)
 {
+    MK_TRACE_ENTRY();
     if (ioport_id > MICROKIT_MAX_IOPORT_ID || (microkit_ioports & (1ULL << ioport_id)) == 0) {
         microkit_dbg_puts(microkit_name);
         microkit_dbg_puts(" microkit_vcpu_x86_enable_ioport: invalid I/O Port ID given '");
@@ -542,6 +590,7 @@ static inline void microkit_vcpu_x86_enable_ioport(microkit_child vcpu, microkit
 
 static inline void microkit_vcpu_x86_disable_ioport(microkit_child vcpu, seL4_Word port_addr, seL4_Word length)
 {
+    MK_TRACE_ENTRY();
     int ret;
     ret = seL4_X86_VCPU_DisableIOPort(BASE_VCPU_CAP + vcpu, port_addr, port_addr + length - 1);
     if (ret != seL4_NoError) {
@@ -552,6 +601,7 @@ static inline void microkit_vcpu_x86_disable_ioport(microkit_child vcpu, seL4_Wo
 
 static inline void microkit_vcpu_x86_write_regs(microkit_child vcpu, seL4_VCPUContext *regs)
 {
+    MK_TRACE_ENTRY();
     int ret;
     ret = seL4_X86_VCPU_WriteRegisters(BASE_VCPU_CAP + vcpu, regs);
     if (ret != seL4_NoError) {
@@ -562,6 +612,7 @@ static inline void microkit_vcpu_x86_write_regs(microkit_child vcpu, seL4_VCPUCo
 
 static inline void microkit_vcpu_x86_on(void)
 {
+    MK_TRACE_ENTRY();
     /* On x86, a TCB can only have one bound VCPU at any given time.
      * So we don't take a `microkit_child vcpu` here. */
     microkit_x86_vcpu_state.is_on = seL4_True;
@@ -569,6 +620,7 @@ static inline void microkit_vcpu_x86_on(void)
 
 static inline void microkit_vcpu_x86_off(void)
 {
+    MK_TRACE_ENTRY();
     microkit_x86_vcpu_state.is_on = seL4_False;
 }
 
@@ -577,6 +629,7 @@ static inline void microkit_vcpu_x86_off(void)
 
 static inline void microkit_deferred_notify(microkit_channel ch)
 {
+    MK_TRACE_ENTRY();
     if (ch > MICROKIT_MAX_CHANNEL_ID || (microkit_notifications & (1ULL << ch)) == 0) {
         microkit_dbg_puts(microkit_name);
         microkit_dbg_puts(" microkit_deferred_notify: invalid channel given '");
@@ -591,6 +644,7 @@ static inline void microkit_deferred_notify(microkit_channel ch)
 
 static inline void microkit_deferred_irq_ack(microkit_channel ch)
 {
+    MK_TRACE_ENTRY();
     if (ch > MICROKIT_MAX_CHANNEL_ID || (microkit_irqs & (1ULL << ch)) == 0) {
         microkit_dbg_puts(microkit_name);
         microkit_dbg_puts(" microkit_deferred_irq_ack: invalid channel given '");
@@ -612,6 +666,7 @@ static inline void microkit_deferred_irq_ack(microkit_channel ch)
  **/
 static inline seL4_CPtr microkit_cspace_root_slot_to_cptr(seL4_Word slot)
 {
+    MK_TRACE_ENTRY();
     if (slot == 0 || slot >= PD_ROOT_CAP_SIZE) {
         return seL4_CapNull;
     }

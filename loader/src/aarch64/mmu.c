@@ -27,6 +27,7 @@ uint64_t boot_lvl2_lower[1 << 9] ALIGN(1 << 12);
 
 int arch_mmu_enable(int logical_cpu)
 {
+    LDR_TRACE_ENTRY();
     int r;
     enum el el;
     r = ensure_correct_el(logical_cpu);

@@ -52,6 +52,7 @@ extern const void (*const __init_array_end [])(void);
 
 __attribute__((weak)) microkit_msginfo protected(microkit_channel ch, microkit_msginfo msginfo)
 {
+    MK_TRACE_ENTRY();
     microkit_dbg_puts(microkit_name);
     microkit_dbg_puts(" is missing the 'protected' entry point\n");
     microkit_internal_crash(0);
@@ -60,6 +61,7 @@ __attribute__((weak)) microkit_msginfo protected(microkit_channel ch, microkit_m
 
 __attribute__((weak)) seL4_Bool fault(microkit_child child, microkit_msginfo msginfo, microkit_msginfo *reply_msginfo)
 {
+    MK_TRACE_ENTRY();
     microkit_dbg_puts(microkit_name);
     microkit_dbg_puts(" is missing the 'fault' entry point\n");
     microkit_internal_crash(0);
@@ -68,6 +70,7 @@ __attribute__((weak)) seL4_Bool fault(microkit_child child, microkit_msginfo msg
 
 static void run_init_funcs(void)
 {
+    MK_TRACE_ENTRY();
     size_t count = __init_array_end - __init_array_start;
     for (size_t i = 0; i < count; i++) {
         __init_array_start[i]();
@@ -76,6 +79,7 @@ static void run_init_funcs(void)
 
 static void deferred_flush(void)
 {
+    MK_TRACE_ENTRY();
     if (microkit_have_signal) {
         seL4_Send(microkit_signal_cap, microkit_signal_msg);
         microkit_have_signal = seL4_False;
@@ -85,6 +89,7 @@ static void deferred_flush(void)
 #if defined(CONFIG_VTX)
 static seL4_MessageInfo_t x86_vcpu_resume(seL4_Word *badge)
 {
+    MK_TRACE_ENTRY();
     /* There is no seL4 invocation which combines a VMEnter and a non-blocking send.
      * Thus, we must perform any deferred signals from `microkit_deferred_notify()` /
      * `microkit_deferred_irq_ack()` before invoking VMEnter. */
@@ -123,6 +128,7 @@ static seL4_MessageInfo_t x86_vcpu_resume(seL4_Word *badge)
 
 static void handler_loop(void)
 {
+    MK_TRACE_ENTRY();
     bool have_reply = false;
     seL4_MessageInfo_t reply_tag = seL4_MessageInfo_new(0, 0, 0, 0);
 
@@ -202,6 +208,7 @@ static void handler_loop(void)
 
 void main(void)
 {
+    MK_TRACE_ENTRY();
     run_init_funcs();
     init();
 

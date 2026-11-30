@@ -18,6 +18,22 @@
 
 #include "util.h"
 
+#if defined(CONFIG_PRINTING)
+#define MON_STRINGIFY_IMPL(n) #n
+#define MON_STRINGIFY(n) MON_STRINGIFY_IMPL(n)
+#define MON_TRACE_ENTRY() do { \
+    static unsigned int entries_logged; \
+    if (entries_logged < 3) { \
+        ++entries_logged; \
+        puts("MON|TRACE: "); \
+        puts(__func__); \
+        puts(" [" __FILE__ ":" MON_STRINGIFY(__LINE__) "]\n"); \
+    } \
+} while (0)
+#else
+#define MON_TRACE_ENTRY() ((void)0)
+#endif
+
 #define MAX_VMS 64
 #define MAX_PDS 64
 #define MAX_NAME_LEN 64
@@ -60,6 +76,7 @@ seL4_Word pd_stack_bottom_addrs[MAX_PDS];
  */
 static char *riscv_fsr_to_string(seL4_Word fsr)
 {
+    MON_TRACE_ENTRY();
     switch (fsr) {
     case 0:
         return "Instruction address misaligned";
@@ -100,6 +117,7 @@ static char *riscv_fsr_to_string(seL4_Word fsr)
 #ifdef ARCH_aarch64
 static char *ec_to_string(uintptr_t ec)
 {
+    MON_TRACE_ENTRY();
     switch (ec) {
     case 0:
         return "Unknown reason";
@@ -169,6 +187,7 @@ static char *ec_to_string(uintptr_t ec)
 
 static char *data_abort_dfsc_to_string(uintptr_t dfsc)
 {
+    MON_TRACE_ENTRY();
     switch (dfsc) {
     case 0x00:
         return "address size fault, level 0";
@@ -234,6 +253,7 @@ static char *data_abort_dfsc_to_string(uintptr_t dfsc)
 #ifdef ARCH_x86_64
 static char *page_fault_to_string(seL4_Word fsr)
 {
+    MON_TRACE_ENTRY();
     // https://wiki.osdev.org/Exceptions#Page_Fault
     switch (fsr) {
     case 0 | 4:
@@ -295,6 +315,7 @@ enum UBSAN_CHECKS {
 #ifdef CONFIG_ARM_HYPERVISOR_SUPPORT
 static char *usban_code_to_string(seL4_Word code)
 {
+    MON_TRACE_ENTRY();
     switch (code) {
     case UBSAN_ADD_OVERFLOW:
         return "add overflow";
@@ -354,6 +375,7 @@ static char *usban_code_to_string(seL4_Word code)
 
 static void print_tcb_registers(seL4_UserContext *regs)
 {
+    MON_TRACE_ENTRY();
 #if defined(ARCH_riscv64)
     puts("Registers: \n");
     puts("pc : ");
@@ -621,6 +643,7 @@ static void print_tcb_registers(seL4_UserContext *regs)
 #ifdef ARCH_riscv64
 static void riscv_print_vm_fault()
 {
+    MON_TRACE_ENTRY();
     seL4_Word ip = seL4_GetMR(seL4_VMFault_IP);
     seL4_Word fault_addr = seL4_GetMR(seL4_VMFault_Addr);
     seL4_Word is_instruction = seL4_GetMR(seL4_VMFault_PrefetchFault);
@@ -643,6 +666,7 @@ static void riscv_print_vm_fault()
 #if ARCH_x86_64
 static void x86_64_print_vm_fault()
 {
+    MON_TRACE_ENTRY();
     seL4_Word ip = seL4_GetMR(seL4_VMFault_IP);
     seL4_Word fault_addr = seL4_GetMR(seL4_VMFault_Addr);
     seL4_Word is_instruction = seL4_GetMR(seL4_VMFault_PrefetchFault);
@@ -666,6 +690,7 @@ static void x86_64_print_vm_fault()
 #ifdef ARCH_aarch64
 static void aarch64_print_vm_fault()
 {
+    MON_TRACE_ENTRY();
     seL4_Word ip = seL4_GetMR(seL4_VMFault_IP);
     seL4_Word fault_addr = seL4_GetMR(seL4_VMFault_Addr);
     seL4_Word is_instruction = seL4_GetMR(seL4_VMFault_PrefetchFault);
@@ -725,6 +750,7 @@ static void aarch64_print_vm_fault()
 
 static void monitor(void)
 {
+    MON_TRACE_ENTRY();
     for (;;) {
         seL4_Word badge, label;
         seL4_MessageInfo_t tag;
@@ -889,6 +915,7 @@ static void monitor(void)
 
 void main(void)
 {
+    MON_TRACE_ENTRY();
 #if CONFIG_DEBUG_BUILD
     /*
      * Assign PD/VM names to each TCB with seL4, this helps debugging when an error

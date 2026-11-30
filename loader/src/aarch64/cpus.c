@@ -31,11 +31,13 @@ size_t cpu_mpidrs[NUM_ACTIVE_CPUS];
 
 void plat_save_hw_id(int logical_cpu, size_t hw_id)
 {
+    LDR_TRACE_ENTRY();
     cpu_mpidrs[logical_cpu] = hw_id;
 }
 
 uint64_t plat_get_hw_id(int logical_cpu)
 {
+    LDR_TRACE_ENTRY();
     return cpu_mpidrs[logical_cpu];
 }
 
@@ -98,6 +100,7 @@ extern void arm_secondary_cpu_entry_asm(void *sp);
 
 void arm_secondary_cpu_entry(int logical_cpu, uint64_t mpidr_el1)
 {
+    LDR_TRACE_ENTRY();
     LDR_PRINT("INFO", logical_cpu, "secondary CPU entry with MPIDR_EL1 ");
     puthex64(mpidr_el1);
     puts("\n");
@@ -127,6 +130,7 @@ extern void arm_spin_table_secondary_cpu_entry_asm(void *sp);
 
 static void arm_spin_table_cpu_start(int logical_cpu, uintptr_t sp)
 {
+    LDR_TRACE_ENTRY();
     volatile uint64_t *release_addr = (uint64_t *)cpus_release_addr[logical_cpu];
 
     arm_spin_table_secondary_cpu_data = sp;
@@ -158,6 +162,7 @@ static void arm_spin_table_cpu_start(int logical_cpu, uintptr_t sp)
 
 int plat_start_cpu(int logical_cpu)
 {
+    LDR_TRACE_ENTRY();
     LDR_PRINT("INFO", 0, "starting CPU ");
     putdecimal(logical_cpu);
     puts("\n");

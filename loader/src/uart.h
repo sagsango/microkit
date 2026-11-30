@@ -19,6 +19,14 @@ void puthex32(uint32_t val);
 /* only 0-9 allowed */
 void putdecimal(uint8_t val);
 
+#define LDR_STRINGIFY_IMPL(n) #n
+#define LDR_STRINGIFY(n) LDR_STRINGIFY_IMPL(n)
+#define LDR_TRACE_ENTRY() do { \
+    puts("LDR|TRACE: "); \
+    puts(__func__); \
+    puts(" [" __FILE__ ":" LDR_STRINGIFY(__LINE__) "]\n"); \
+} while (0)
+
 #define LDR_PRINT(lvl, cpu, msg) do {                                          \
     puts("LDR|" lvl "|CPU");                                                   \
     putdecimal(cpu);                                                           \
@@ -34,5 +42,6 @@ static inline void puthex32(uint32_t val) {}
 static inline void putdecimal(uint8_t val) {}
 
 #define LDR_PRINT(...) do { } while (0)
+#define LDR_TRACE_ENTRY() ((void)0)
 
 #endif /* CONFIG_PRINTING */

@@ -20,6 +20,7 @@ extern char arm_vector_table[1];
 
 void arch_set_exception_handler(void)
 {
+    LDR_TRACE_ENTRY();
     enum el el = current_el();
     if (el == EL2) {
         asm volatile("msr vbar_el2, %0" :: "r"(arm_vector_table));
@@ -37,6 +38,7 @@ uintptr_t exception_register_state[32];
 
 void exception_handler(uintptr_t ex)
 {
+    LDR_TRACE_ENTRY();
     /* Read ESR/FSR based on the exception level we're at. */
     uint64_t esr;
     uintptr_t far;

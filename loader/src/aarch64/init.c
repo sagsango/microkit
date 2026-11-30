@@ -25,6 +25,7 @@
 #if defined(CONFIG_PLAT_ZYNQMP_ZCU102) || defined(CONFIG_PLAT_ZYNQMP_ULTRA96V2) || defined(CONFIG_PLAT_QEMU_ARM_VIRT)
 static void configure_gicv2(void)
 {
+    LDR_TRACE_ENTRY();
     if (current_el() == EL1) {
         return;
     }
@@ -76,6 +77,7 @@ void el2_mmu_disable(void);
 
 void arch_init(void)
 {
+    LDR_TRACE_ENTRY();
 #if defined(CONFIG_PLAT_ZYNQMP_ZCU102) || defined(CONFIG_PLAT_ZYNQMP_ULTRA96V2) || defined(CONFIG_PLAT_QEMU_ARM_VIRT)
     configure_gicv2();
 #endif
@@ -140,6 +142,7 @@ typedef void (*sel4_entry)(
 
 void arch_jump_to_kernel(int logical_cpu)
 {
+    LDR_TRACE_ENTRY();
     /* seL4 always expects the current logical CPU number in TPIDR_EL1 */
     asm volatile("msr TPIDR_EL1, %0" :: "r"((uint64_t) logical_cpu));
     asm volatile("isb" ::: "memory");

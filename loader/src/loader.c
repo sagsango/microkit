@@ -41,6 +41,7 @@ uint64_t _stack[NUM_ACTIVE_CPUS][STACK_SIZE / sizeof(uint64_t)] ALIGN(16);
  */
 static void print_flags(void)
 {
+    LDR_TRACE_ENTRY();
     if (is_set(CONFIG_ARM_HYPERVISOR_SUPPORT)) {
         puts("             seL4 configured as hypervisor\n");
     }
@@ -48,6 +49,7 @@ static void print_flags(void)
 
 static void print_loader_data(void)
 {
+    LDR_TRACE_ENTRY();
     puts("LDR|INFO: flags:\n");
     print_flags();
     puts("LDR|INFO: kernel:      entry:   ");
@@ -84,6 +86,7 @@ static void print_loader_data(void)
 
 static void copy_data(void)
 {
+    LDR_TRACE_ENTRY();
     const void *base = &loader_data->regions[loader_data->num_regions];
     for (uint32_t i = 0; i < loader_data->num_regions; i++) {
         const struct region *r = &loader_data->regions[i];
@@ -100,6 +103,7 @@ static int print_lock = 0;
 
 void start_kernel(int logical_cpu)
 {
+    LDR_TRACE_ENTRY();
     LDR_PRINT("INFO", logical_cpu, "enabling MMU\n");
     int r = arch_mmu_enable(logical_cpu);
     if (r != 0) {
@@ -123,14 +127,17 @@ void start_kernel(int logical_cpu)
 
 void relocation_failed(void)
 {
+    LDR_TRACE_ENTRY();
     puts("LDR|ERROR: relocation failed, loader destination would overlap current loader location\n");
     while (1);
 }
 
 void relocation_log(uint64_t reloc_addr, uint64_t curr_addr)
 {
+    LDR_TRACE_ENTRY();
     /* This function is called from assembly before main so we call uart_init here as well. */
     uart_init();
+    LDR_TRACE_ENTRY();
     puts("LDR|INFO: relocating from ");
     puthex64(curr_addr);
     puts(" to ");
@@ -140,6 +147,7 @@ void relocation_log(uint64_t reloc_addr, uint64_t curr_addr)
 
 _Noreturn void fail(void)
 {
+    LDR_TRACE_ENTRY();
     /* IMPROVEMENT: use SMC SVC call to try and power-off / reboot system.
      * or at least go to a WFI loop
      */
@@ -151,6 +159,7 @@ int main(void)
     int r;
 
     uart_init();
+    LDR_TRACE_ENTRY();
     /* After any UART initialisation is complete, setup an arch-specific exception
      * handler in case we fault somewhere in the loader. */
     arch_set_exception_handler();

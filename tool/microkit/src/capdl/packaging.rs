@@ -5,7 +5,11 @@
 //
 
 use crate::{
-    capdl::{initialiser::CapDLInitialiser, spec::FillContent, CapDLSpecContainer},
+    capdl::{
+        initialiser::{CapDLInitialiser, LogLevel},
+        spec::FillContent,
+        CapDLSpecContainer,
+    },
     elf::ElfFile,
     sel4::{Config, PageSize},
 };
@@ -56,7 +60,11 @@ pub fn pack_spec_into_initial_task(
 
     output_spec.cache_orig_cap_slots();
 
-    output_spec.set_log_level(capdl_initialiser.log_level as u8);
+    let log_level = match build_config {
+        "debug" | "smp-debug" => LogLevel::Debug,
+        _ => capdl_initialiser.log_level,
+    };
+    output_spec.set_log_level(log_level as u8);
 
     let initialiser_payload = output_spec.to_bytes().unwrap();
 
